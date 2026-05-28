@@ -1,0 +1,47 @@
+version: "3.9"
+
+services:
+
+  ollama:
+    image: ollama/ollama
+    container_name: agent-bi-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+  chromadb:
+    image: chromadb/chroma
+    container_name: agent-bi-chromadb
+    ports:
+      - "8001:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agent-bi-api
+    ports:
+      - "8000:8000"
+    environment:
+      - OLLAMA_URL=http://ollama:11434
+      - CHROMA_URL=http://chromadb:8000
+      - SEARCH_API_KEY=${SEARCH_API_KEY}
+    depends_on:
+      - ollama
+      - chromadb
+    volumes:
+      - ./app:/app
+      - ./agents:/agents
+      - ./orchestrator:/orchestrator
+      - ./memory:/memory
+      - ./tools:/tools
+    restart: unless-stopped
+
+volumes:
+  ollama_data:
+  chroma_data:
